@@ -12,7 +12,13 @@ const sidebar = document.querySelector("[data-sidebar]");
 const sidebarBtn = document.querySelector("[data-sidebar-btn]");
 
 // sidebar toggle functionality for mobile
-sidebarBtn.addEventListener("click", function () { elementToggleFunc(sidebar); });
+sidebarBtn.addEventListener("click", function () {
+  elementToggleFunc(sidebar);
+
+  const isOpen = sidebar.classList.contains("active");
+  sidebarBtn.querySelector("span").textContent = isOpen ? "Hide Contacts" : "Show Contacts";
+  sidebarBtn.setAttribute("aria-label", isOpen ? "Hide contacts" : "Show contacts");
+});
 
 
 
@@ -31,6 +37,7 @@ const modalText = document.querySelector("[data-modal-text]");
 const testimonialsModalFunc = function () {
   modalContainer.classList.toggle("active");
   overlay.classList.toggle("active");
+  document.body.classList.toggle("modal-open");
 }
 
 // add click event to all modal items
@@ -53,12 +60,17 @@ for (let i = 0; i < testimonialsItem.length; i++) {
 modalCloseBtn.addEventListener("click", testimonialsModalFunc);
 overlay.addEventListener("click", testimonialsModalFunc);
 
+// close the modal with the escape key
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape" && modalContainer.classList.contains("active")) testimonialsModalFunc();
+});
+
 
 
 // custom select variables
 const select = document.querySelector("[data-select]");
 const selectItems = document.querySelectorAll("[data-select-item]");
-const selectValue = document.querySelector("[data-selecct-value]");
+const selectValue = document.querySelector("[data-select-value]");
 const filterBtn = document.querySelectorAll("[data-filter-btn]");
 
 select.addEventListener("click", function () { elementToggleFunc(this); });
@@ -77,6 +89,7 @@ for (let i = 0; i < selectItems.length; i++) {
 
 // filter variables
 const filterItems = document.querySelectorAll("[data-filter-item]");
+const projectList = document.querySelector(".project-list");
 
 const filterFunc = function (selectedValue) {
 
@@ -92,7 +105,17 @@ const filterFunc = function (selectedValue) {
 
   }
 
+  const visibleCount = document.querySelectorAll("[data-filter-item].active").length;
+  emptyMessage.hidden = visibleCount > 0;
+
 }
+
+// message shown when a category has no projects
+const emptyMessage = document.createElement("p");
+emptyMessage.className = "project-empty";
+emptyMessage.textContent = "No projects in this category yet.";
+emptyMessage.hidden = true;
+projectList.insertAdjacentElement("afterend", emptyMessage);
 
 // add event in all filter button items for large screen
 let lastClickedBtn = filterBtn[0];
@@ -134,6 +157,21 @@ for (let i = 0; i < formInputs.length; i++) {
   });
 }
 
+// hand the message over to the visitor's mail client
+form.addEventListener("submit", function (event) {
+  event.preventDefault();
+
+  const data = new FormData(form);
+  const fullname = data.get("fullname");
+  const email = data.get("email");
+  const message = data.get("message");
+
+  const subject = encodeURIComponent(`Portfolio enquiry from ${fullname}`);
+  const body = encodeURIComponent(`${message}\n\n${fullname}\n${email}`);
+
+  window.location.href = `mailto:ezrahkosgei10@gmail.com?subject=${subject}&body=${body}`;
+});
+
 
 
 // page navigation variables
@@ -144,16 +182,17 @@ const pages = document.querySelectorAll("[data-page]");
 for (let i = 0; i < navigationLinks.length; i++) {
   navigationLinks[i].addEventListener("click", function () {
 
-    for (let i = 0; i < pages.length; i++) {
-      if (this.innerHTML.toLowerCase() === pages[i].dataset.page) {
-        pages[i].classList.add("active");
-        navigationLinks[i].classList.add("active");
-        window.scrollTo(0, 0);
-      } else {
-        pages[i].classList.remove("active");
-        navigationLinks[i].classList.remove("active");
-      }
+    const targetPage = this.textContent.trim().toLowerCase();
+
+    for (let j = 0; j < pages.length; j++) {
+      pages[j].classList.toggle("active", pages[j].dataset.page === targetPage);
     }
+
+    for (let j = 0; j < navigationLinks.length; j++) {
+      navigationLinks[j].classList.toggle("active", navigationLinks[j] === this);
+    }
+
+    window.scrollTo(0, 0);
 
   });
 }
